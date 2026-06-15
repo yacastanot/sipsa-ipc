@@ -11,7 +11,7 @@ def create_pipeline(**kwargs) -> Pipeline:
                 func=limpiar_base,
                 inputs=[
                     "base_sipsa_bronze",
-                    "params:articulos_ipc",
+                    "articulos_ipc_actualizado",
                     "params:mes_actual_nombre",
                     "params:mes_anterior_nombre",
                     "params:anio_actual",
