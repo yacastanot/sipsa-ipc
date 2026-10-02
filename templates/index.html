@@ -447,7 +447,7 @@ function actualizarComputed() {
   const m    = parseInt(mesSelect.value);
   const y    = parseInt(anioInput.value) || 2026;
   const ant  = m === 1 ? 12 : m - 1;
-  const yAnt = m === 1 ? y - 1 : y;
+  const yAnt = y - 1;
 
   document.getElementById('cMesActual').textContent   = MESES_NOMBRE[m - 1];
   document.getElementById('cMesAnterior').textContent = MESES_NOMBRE[ant - 1];

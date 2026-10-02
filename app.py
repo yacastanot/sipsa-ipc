@@ -164,7 +164,7 @@ async def configure(
         raise HTTPException(400, "Año fuera del rango permitido (2020–2040)")
 
     mes_ant_num = 12 if mes_num == 1 else mes_num - 1
-    anio_ant    = anio - 1 if mes_num == 1 else anio
+    anio_ant    = anio - 1
 
     _write_params(
         mes_actual_nombre=MESES_NOMBRE[mes_num],
