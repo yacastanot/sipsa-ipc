@@ -156,9 +156,10 @@ def _verificar_consistencia(ruta: Path) -> None:
         return
 
     df_prio = xl.parse(_HOJA_ALIMENTOS, header=None)
+    col_art, _, _ = _ubicar_columnas(df_prio)
     arts_prio = {
         v.strip().upper()
-        for v in df_prio.iloc[2:, 2].dropna().astype(str).tolist()
+        for v in df_prio.iloc[2:, col_art].dropna().astype(str).tolist()
         if v.strip().upper() not in _CABECERAS_HOJA
     }
 
@@ -194,8 +195,8 @@ def _construir_config_mensual(
     """Asigna códigos y construye el mapeo de variedades para este mes.
 
     Los códigos se asignan 1001, 1002, ... en orden alfabético a los artículos
-    seleccionados este mes (los de la col 2 de Alimentos IPC Vs SIPSA_A).
-    Las variedades se leen directamente de las cols 4-5 de la misma hoja.
+    seleccionados este mes (lista de Alimentos IPC Vs SIPSA_A).
+    Las variedades se leen de las columnas IPC y SIPSA de la misma hoja.
     """
     articulos_mes, mapping_mes = _leer_hoja_priorizados(ruta)
 
@@ -261,19 +262,34 @@ def _construir_config_mensual(
     return {"variedades": variedades, "codigos": codigos}
 
 
+def _ubicar_columnas(df: pd.DataFrame) -> tuple[int, int, int]:
+    """Ubica las columnas (artículo, IPC, SIPSA) por el encabezado ``IPC | SIPSA``.
+
+    La hoja puede venir desplazada horizontalmente (p. ej. nov-2026). La lista de
+    artículos del mes está siempre dos columnas a la izquierda de ``IPC``.
+    """
+    for _, fila in df.head(5).iterrows():
+        celdas = [str(v).strip().upper() for v in fila]
+        for i in range(2, len(celdas) - 1):
+            if celdas[i] == "IPC" and celdas[i + 1] == "SIPSA":
+                return i - 2, i, i + 1
+    return 2, 4, 5  # disposición histórica
+
+
 def _leer_hoja_priorizados(ruta: Path) -> tuple[list[str], list[tuple[str, str]]]:
-    """Lee artículos del mes (col 2) y mapping SIPSA→IPC (cols 4-5) de Alimentos IPC Vs SIPSA_A."""
+    """Lee artículos del mes y mapping SIPSA→IPC de Alimentos IPC Vs SIPSA_A."""
     df = pd.read_excel(str(ruta), sheet_name=_HOJA_ALIMENTOS, header=None)
     inicio = 2  # fila 0 vacía, fila 1 = encabezados
+    col_art, col_ipc, col_sipsa = _ubicar_columnas(df)
 
     articulos_mes = [
         v for v in (
-            df.iloc[inicio:, 2].dropna().str.strip().str.upper().tolist()
+            df.iloc[inicio:, col_art].dropna().astype(str).str.strip().str.upper().tolist()
         )
         if v not in _CABECERAS_HOJA
     ]
 
-    mapping_df = df.iloc[inicio:, [4, 5]].copy()
+    mapping_df = df.iloc[inicio:, [col_ipc, col_sipsa]].copy()
     mapping_df.columns = ["ipc", "sipsa"]
     mapping_df = mapping_df.dropna(subset=["sipsa"])
     mapping_df["ipc"] = mapping_df["ipc"].ffill()
